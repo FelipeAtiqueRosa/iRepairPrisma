@@ -5,57 +5,70 @@ const service = new TarefaService();
 
 export class TarefaController {
 
-    criarNovaTarefa(req: Request, res: Response) {
-        const { title }= req.body;
-        const tarefa = service.criarNovaTarefa(title);
-        return res.status(201).json(tarefa);
-    }
-
-    listarTarefas(req: Request, res: Response){
-        const tarefas = service.listarTarefas();
-        return res.status(200).json(tarefas);
-    }
-
-    buscarTarefa(req: Request, res: Response){
-        const id = Number(req.params.id);
-        const tarefa = service.buscarTarefa(id);
-        if (tarefa != null){
-            return res.json(tarefa);
-        }
-        else {
-            return res.status(404).json( {error: "Tarefa não encontrada"} );
+    async criarNovaTarefa(req: Request, res: Response) {
+        try{
+            const title = req.body.title;
+            const tarefa = await service.criarNovaTarefa(title);
+            return res.status(201).json(tarefa);
+        } catch(error){
+            return res.status(400).json({error: "Erro ao criar nova tarefa"});
         }
     }
 
-    atualizarTarefa(req: Request, res: Response) {
-        const id = Number(req.params.id);
-        const { title, completed } = req.body;
-
-        let tarefa = null;
-
-        if (title != undefined) {
-            tarefa = service.atualizarTarefaTitle(id, title);
+    async listarTarefas(req: Request, res: Response){
+        try{
+            const tarefas = await service.listarTarefas();
+            return res.status(200).json(tarefas);
+        } catch(error) {
+            return res.status(500).json({error: "Erro ao buscar tarefas"});
         }
-
-        if (completed != undefined) {
-            tarefa = service.atualizarTarefaCompleted(id, completed);
-        }
-
-        if (!tarefa) {
-            return res.status(404).json({ error: "Tarefa não encontrada" });
-        }
-        return res.json(tarefa);
     }
 
-    apagarTarefa(req: Request, res: Response) {
-        const id = Number(req.params.id);
-        const tarefaApagada = service.apagarTarefa(id);
-        if (tarefaApagada) {
+    async buscarTarefa(req: Request, res: Response){
+        try{
+            const id = Number(req.params.id);
+            const tarefa = await service.buscarTarefa(id);
+            if (tarefa === null){
+                return res.status(404).json({error: "Tarefa não existe"});
+            }
+            return res.status(200).json(tarefa);
+        } catch(error){
+            return res.status(400).json({error: "Erro inesperado"});
+        }
+    }
+
+    async atualizarTarefa(req: Request, res: Response) {
+        try{
+            const id = Number(req.params.id);
+            const title = req.body.title;
+            const completed = req.body.completed;
+            let tarefa;
+            if (title !== null && title !== undefined){
+                //Não precisa de tratamento de erro aqui dentro
+                //Se der erro na função o prisma o prisma lança erro automaticamente
+                //Cai direto no catch
+                tarefa = await service.atualizarTarefaTitle(id, title);
+            }
+            if(completed !== null && completed !== undefined){
+                tarefa = await service.atualizarTarefaCompleted(id, completed);
+            }
+            //Se a tarefa não veio no body
+            if (!tarefa){
+                return res.status(400).json({error: "Nenhum campo para atualizar"});
+            }
+            return res.status(200).json(tarefa);
+        } catch(error){
+            return res.status(400).json({erro: "Erro inesperado"});
+        }
+    }
+
+    async apagarTarefa(req: Request, res: Response) {
+        try{
+            const id = Number(req.params.id);
+            const tarefaDeletada = await service.apagarTarefa(id);
             return res.status(204).send();
+        } catch(error){
+            return res.status(404).json({error: "Tarefa não encontrada"});
         }
-        else {
-            return res.status(404).json({ error: "Tarefa não encontrada"});
-        }
-
     }
 }
